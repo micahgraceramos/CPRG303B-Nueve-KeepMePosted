@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "KeepMePosted",
+    "slug": "keepmeposted",
+    "scheme": "keepmeposted",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ca.sait.cprg303.keepmeposted"
+    },
+    "android": {
+      "package": "ca.sait.cprg303.keepmeposted"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}
