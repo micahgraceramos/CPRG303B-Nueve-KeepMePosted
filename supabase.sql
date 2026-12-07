@@ -35,6 +35,15 @@ create index if not exists tasks_user_due_idx on public.tasks (user_id, due_date
 
 alter table public.tasks enable row level security;
 
+-- New Supabase projects don't give signed-in users access to new tables,
+-- so we grant it here. RLS (below) still limits each student to their own rows.
+grant
+select,
+insert
+,
+update,
+delete on public.tasks to authenticated;
+
 create policy "Students can read their own tasks" on public.tasks for
 select to authenticated using (
         (
