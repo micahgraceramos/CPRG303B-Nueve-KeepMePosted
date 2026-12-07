@@ -1,6 +1,6 @@
-// TEMPORARY STUB — Database & Settings finishes this file.
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
+import { STORAGE_KEYS, useStoredState } from "../hooks/useStoredState";
 import { palettes } from "../theme";
 import type { Colours, Theme } from "../theme";
 
@@ -10,6 +10,8 @@ type ThemeValue = {
   setTheme: (theme: Theme) => void;
 };
 
+const THEMES: readonly Theme[] = ["light", "dark"];
+
 const ThemeContext = createContext<ThemeValue | undefined>(undefined);
 
 type Props = {
@@ -17,10 +19,20 @@ type Props = {
 };
 
 const ThemeProvider = ({ children }: Props) => {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme, loaded] = useStoredState<Theme>(
+    STORAGE_KEYS.theme,
+    "light",
+    THEMES,
+  );
+
+  if (!loaded) {
+    return null;
+  }
 
   return (
-    <ThemeContext.Provider value={{ theme, colours: palettes[theme], setTheme }}>
+    <ThemeContext.Provider
+      value={{ theme, colours: palettes[theme], setTheme }}
+    >
       {children}
     </ThemeContext.Provider>
   );
