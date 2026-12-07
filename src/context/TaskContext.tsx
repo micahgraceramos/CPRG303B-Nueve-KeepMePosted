@@ -1,9 +1,16 @@
-// TEMPORARY STUB — Accounts & Task Data replaces the inside with Supabase.
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
-import { addDays, todayKey } from "../dates";
+
+import { supabase } from "../supabase";
+import { useAuth } from "./AuthContext";
 
 export type TaskType = "task" | "assignment" | "quiz" | "exam";
+
 export type Reminder = "none" | "1 hour" | "2 days" | "1 week";
 
 export type Task = {
@@ -13,11 +20,11 @@ export type Task = {
   description: string;
   course: string;
   type: TaskType;
-  due_date: string; 
-  due_time: string | null; 
+  due_date: string;
+  due_time: string | null;
   reminder: Reminder;
   completed: boolean;
-  photo_path: string | null; 
+  photo_path: string | null;
   created_at: string;
 };
 
@@ -41,85 +48,187 @@ type TaskValue = {
   deleteTask: (id: string) => Promise<void>;
 };
 
-const TaskContext = createContext<TaskValue | undefined>(undefined);
+const TaskContext = createContext<TaskValue | undefined>(
+  undefined
+);
 
 const soonestFirst = (list: Task[]) =>
   [...list].sort((a, b) => {
     const first = `${a.due_date} ${a.due_time ?? "23:59"}`;
     const second = `${b.due_date} ${b.due_time ?? "23:59"}`;
+
     return first.localeCompare(second);
   });
-
-// TEMPORARY — there is no Task Form yet, so to test Home, Tasks and Upcoming
-const USE_TEST_TASKS = false;
-
-const today = todayKey();
-const testTask = (
-  id: string,
-  title: string,
-  course: string,
-  type: TaskType,
-  days: number, 
-  time: string | null,
-  completed = false
-): Task => ({
-  id,
-  user_id: "test-user",
-  title,
-  description: "",
-  course,
-  type,
-  due_date: addDays(today, days),
-  due_time: time,
-  reminder: "2 days",
-  completed,
-  photo_path: null,
-  created_at: today,
-});
-
-const TEST_TASKS: Task[] = [
-  testTask("1", "PL/SQL quiz 3", "CPRG 307", "quiz", -2, "10:00"),
-  testTask("2", "Read Unit 4 Looping structures", "CPRG 307", "task", 0, null),
-  testTask("3", "OOP3 in class learning", "CPSY 301", "task", 0, "23:59", true),
-  testTask("4", "Submit Mobile App Assignment 2", "CPRG 303B", "assignment", 1, "23:59"),
-  testTask("5", "Practice Java SearchingSorting", "CPRG 304", "task", 3, null),
-  testTask("6", "Java final exam", "CPRG 304", "exam", 12, "09:00"),
-];
 
 type Props = {
   children: ReactNode;
 };
 
 const TaskProvider = ({ children }: Props) => {
-  const [tasks, setTasks] = useState<Task[]>(USE_TEST_TASKS ? soonestFirst(TEST_TASKS) : []);
-  const [loading] = useState(false);
+  const { user } = useAuth();
+  const userId = user?.id;
 
-  const addTask = async (task: NewTask) => {
-    const row: Task = {
-      ...task,
-      id: String(Date.now()),
-      user_id: "test-user",
-      completed: false,
-      created_at: new Date().toISOString(),
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // Load tasks whenever the current user changes.
+  useEffect(() => {
+    let active = true;
+
+    setTasks([]);
+
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
+    const loadTasks = async () => {
+      setLoading(true);
+
+      try {
+        const { data, error } = await supabase
+          .from("tasks")
+          .select("*")
+          .eq("user_id", userId);
+
+        if (error) {
+          throw error;
+        }
+
+        if (active) {
+          setTasks(soonestFirst(data ?? []));
+        }
+      } catch (error) {
+        console.error("Unable to load tasks:", error);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
     };
-    setTasks(soonestFirst([...tasks, row]));
+
+    void loadTasks();
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  // Add a new task.
+  const addTask = async (task: NewTask) => {
+    if (!userId) {
+      throw new Error("You must be signed in.");
+    }
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .insert({
+        ...task,
+        user_id: userId,
+        completed: false,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    setTasks((previous) =>
+      soonestFirst([...previous, data])
+    );
   };
 
-  const updateTask = async (id: string, changes: NewTask) => {
-    setTasks(soonestFirst(tasks.map((t) => (t.id === id ? { ...t, ...changes } : t))));
+  // Update an existing task.
+  const updateTask = async (
+    id: string,
+    changes: NewTask
+  ) => {
+    if (!userId) {
+      throw new Error("You must be signed in.");
+    }
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .update(changes)
+      .eq("id", id)
+      .eq("user_id", userId)
+      .select()
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    setTasks((previous) =>
+      soonestFirst(
+        previous.map((task) =>
+          task.id === id ? data : task
+        )
+      )
+    );
   };
 
+  // Mark a task complete or incomplete.
   const toggleComplete = async (task: Task) => {
-    setTasks(tasks.map((t) => (t.id === task.id ? { ...t, completed: !t.completed } : t)));
+    if (!userId) {
+      throw new Error("You must be signed in.");
+    }
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .update({
+        completed: !task.completed,
+      })
+      .eq("id", task.id)
+      .eq("user_id", userId)
+      .select()
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    setTasks((previous) =>
+      previous.map((item) =>
+        item.id === task.id ? data : item
+      )
+    );
   };
 
+  // Delete a task.
   const deleteTask = async (id: string) => {
-    setTasks(tasks.filter((t) => t.id !== id));
+    if (!userId) {
+      throw new Error("You must be signed in.");
+    }
+
+    const { error } = await supabase
+      .from("tasks")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", userId);
+
+    if (error) {
+      throw error;
+    }
+
+    setTasks((previous) =>
+      previous.filter((task) => task.id !== id)
+    );
   };
 
   return (
     <TaskContext.Provider
-      value={{ tasks, loading, addTask, updateTask, toggleComplete, deleteTask }}
+      value={{
+        tasks: userId
+          ? tasks.filter((task) => task.user_id === userId)
+          : [],
+        loading,
+        addTask,
+        updateTask,
+        toggleComplete,
+        deleteTask,
+      }}
     >
       {children}
     </TaskContext.Provider>
@@ -128,9 +237,13 @@ const TaskProvider = ({ children }: Props) => {
 
 export const useTasks = (): TaskValue => {
   const value = useContext(TaskContext);
+
   if (value === undefined) {
-    throw new Error("useTasks was called outside a TaskProvider.");
+    throw new Error(
+      "useTasks was called outside a TaskProvider."
+    );
   }
+
   return value;
 };
 
