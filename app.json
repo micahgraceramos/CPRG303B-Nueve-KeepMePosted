@@ -24,7 +24,8 @@
         {
           "cameraPermission": "Allow KeepMePosted to use your camera to attach photos to your tasks."
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }

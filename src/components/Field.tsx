@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { forwardRef, useState } from "react";
+import type { ComponentRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
 import { useTheme } from "../context/ThemeContext";
@@ -10,7 +11,7 @@ type Props = TextInputProps & {
   hint?: string;
 };
 
-const Field = forwardRef<TextInput, Props>(
+const Field = forwardRef<ComponentRef<typeof TextInput>, Props>(
   (
     { label, error, hint, multiline, style, onFocus, onBlur, ...inputProps },
     ref,
