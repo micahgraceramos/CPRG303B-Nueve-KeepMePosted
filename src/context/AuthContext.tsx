@@ -1,19 +1,16 @@
-//TEMPORARY STUB — Accounts & Task Data replaces the inside with Supabase.
+//Edited by Quinn — Accounts & Task Data replaces the inside with Supabase.
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-
-type Session = {
-  user: { email?: string };
-};
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "../supabase";
 
 type AuthValue = {
   session: Session | null;
+  user: User | null;
   loading: boolean;
-  testSignIn: (email: string) => void;
   signOut: () => Promise<void>;
 };
-
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
 type Props = {
@@ -22,19 +19,38 @@ type Props = {
 
 const AuthProvider = ({ children }: Props) => {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  //TEMPORARY — delete once Sign In calls supabase.auth.signInWithPassword
-  const testSignIn = (email: string) => {
-    setSession({ user: { email } });
-  };
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const signOut = async () => {
-    setSession(null);
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      throw error;
+    }
   };
 
-  return (
-    <AuthContext.Provider value={{ session, loading, testSignIn, signOut }}>
+    return (
+    <AuthContext.Provider
+      value={{
+        session,
+        user: session?.user ?? null,
+        loading,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -42,9 +58,11 @@ const AuthProvider = ({ children }: Props) => {
 
 export const useAuth = (): AuthValue => {
   const value = useContext(AuthContext);
+
   if (value === undefined) {
     throw new Error("useAuth was called outside an AuthProvider.");
   }
+
   return value;
 };
 
