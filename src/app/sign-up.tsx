@@ -17,10 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { supabase } from "../supabase";
 import { useTheme } from "../context/ThemeContext";
-import {
-  signUpSchema,
-  SignUpFormData,
-} from "../schemas/authSchema";
+import { signUpSchema, SignUpFormData } from "../schemas/authSchema";
 
 const SignUp = () => {
   const { colours } = useTheme();
@@ -61,9 +58,7 @@ const SignUp = () => {
         setCheckEmail(true);
       }
     } catch {
-      setErrorMessage(
-        "Unable to create your account. Please try again."
-      );
+      setErrorMessage("Unable to create your account. Please try again.");
     }
   };
 
@@ -72,32 +67,20 @@ const SignUp = () => {
   if (checkEmail) {
     return (
       <SafeAreaView
-        style={[
-          styles.container,
-          { backgroundColor: colours.background },
-        ]}
+        style={[styles.container, { backgroundColor: colours.background }]}
       >
         <View style={styles.content}>
-          <Text
-            style={[
-              styles.appName,
-              { color: colours.primaryDark },
-            ]}
-          >
+          <Text style={[styles.appName, { color: colours.primaryDark }]}>
             KeepMePosted
           </Text>
 
-          <Text
-            style={[styles.title, { color: colours.text }]}
-          >
+          <Text style={[styles.title, { color: colours.text }]}>
             Check your email!
           </Text>
 
-          <Text
-            style={[styles.subtitle, { color: colours.muted }]}
-          >
-            We sent a confirmation link to {registeredEmail}.
-            Please verify your email before signing in.
+          <Text style={[styles.subtitle, { color: colours.muted }]}>
+            We sent a confirmation link to {registeredEmail}. Please verify your
+            email before signing in.
           </Text>
 
           <Link
@@ -114,10 +97,7 @@ const SignUp = () => {
 
   return (
     <SafeAreaView
-      style={[
-        styles.container,
-        { backgroundColor: colours.background },
-      ]}
+      style={[styles.container, { backgroundColor: colours.background }]}
     >
       <KeyboardAvoidingView
         style={styles.container}
@@ -127,24 +107,15 @@ const SignUp = () => {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text
-            style={[
-              styles.appName,
-              { color: colours.primaryDark },
-            ]}
-          >
+          <Text style={[styles.appName, { color: colours.primaryDark }]}>
             KeepMePosted
           </Text>
 
-          <Text
-            style={[styles.title, { color: colours.text }]}
-          >
+          <Text style={[styles.title, { color: colours.text }]}>
             Create your account
           </Text>
 
-          <Text
-            style={[styles.subtitle, { color: colours.muted }]}
-          >
+          <Text style={[styles.subtitle, { color: colours.muted }]}>
             Start organizing your student life.
           </Text>
 
@@ -169,21 +140,14 @@ const SignUp = () => {
               ] as const
             ).map((item) => (
               <View key={item.name} style={styles.field}>
-                <Text
-                  style={[
-                    styles.label,
-                    { color: colours.text },
-                  ]}
-                >
+                <Text style={[styles.label, { color: colours.text }]}>
                   {item.label}
                 </Text>
 
                 <Controller
                   control={control}
                   name={item.name}
-                  render={({
-                    field: { onChange, onBlur, value },
-                  }) => (
+                  render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                       style={[
                         styles.input,
@@ -199,9 +163,7 @@ const SignUp = () => {
                       placeholderTextColor={colours.muted}
                       accessibilityLabel={item.label}
                       keyboardType={
-                        item.name === "email"
-                          ? "email-address"
-                          : "default"
+                        item.name === "email" ? "email-address" : "default"
                       }
                       secureTextEntry={item.name !== "email"}
                       autoCapitalize="none"
@@ -214,12 +176,7 @@ const SignUp = () => {
                 />
 
                 {errors[item.name] && (
-                  <Text
-                    style={[
-                      styles.error,
-                      { color: colours.alert },
-                    ]}
-                  >
+                  <Text style={[styles.error, { color: colours.alert }]}>
                     {errors[item.name]?.message}
                   </Text>
                 )}
@@ -249,7 +206,7 @@ const SignUp = () => {
               accessibilityRole="button"
               accessibilityState={{ disabled }}
               disabled={disabled}
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => handleSubmit(onSubmit)()}
               style={[
                 styles.button,
                 {
@@ -262,12 +219,7 @@ const SignUp = () => {
               {isSubmitting ? (
                 <ActivityIndicator color={colours.onPrimary} />
               ) : (
-                <Text
-                  style={[
-                    styles.buttonText,
-                    { color: colours.onPrimary },
-                  ]}
-                >
+                <Text style={[styles.buttonText, { color: colours.onPrimary }]}>
                   Create Account
                 </Text>
               )}

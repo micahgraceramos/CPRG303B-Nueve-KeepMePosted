@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { useTheme } from "../../context/ThemeContext";
 
-//4 Main Tabs 
+//4 Main Tabs
 const TabLayout = () => {
   const { colours } = useTheme();
 
@@ -23,7 +23,11 @@ const TabLayout = () => {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? "home" : "home-outline"} size={size} color={color} />
+            <Ionicons
+              name={focused ? "home" : "home-outline"}
+              size={size}
+              color={color as string}
+            />
           ),
         }}
       />
@@ -32,7 +36,11 @@ const TabLayout = () => {
         options={{
           title: "Tasks",
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? "checkbox" : "checkbox-outline"} size={size} color={color} />
+            <Ionicons
+              name={focused ? "checkbox" : "checkbox-outline"}
+              size={size}
+              color={color as string}
+            />
           ),
         }}
       />
@@ -41,7 +49,11 @@ const TabLayout = () => {
         options={{
           title: "Upcoming",
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? "calendar" : "calendar-outline"} size={size} color={color} />
+            <Ionicons
+              name={focused ? "calendar" : "calendar-outline"}
+              size={size}
+              color={color as string}
+            />
           ),
         }}
       />
@@ -50,7 +62,11 @@ const TabLayout = () => {
         options={{
           title: "Settings",
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? "settings" : "settings-outline"} size={size} color={color} />
+            <Ionicons
+              name={focused ? "settings" : "settings-outline"}
+              size={size}
+              color={color as string}
+            />
           ),
         }}
       />

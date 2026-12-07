@@ -17,10 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { supabase } from "../supabase";
 import { useTheme } from "../context/ThemeContext";
-import {
-  signInSchema,
-  SignInFormData,
-} from "../schemas/authSchema";
+import { signInSchema, SignInFormData } from "../schemas/authSchema";
 
 const SignIn = () => {
   const { colours } = useTheme();
@@ -60,10 +57,7 @@ const SignIn = () => {
 
   return (
     <SafeAreaView
-      style={[
-        styles.container,
-        { backgroundColor: colours.background },
-      ]}
+      style={[styles.container, { backgroundColor: colours.background }]}
     >
       <KeyboardAvoidingView
         style={styles.container}
@@ -73,9 +67,7 @@ const SignIn = () => {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <Text
-            style={[styles.appName, { color: colours.primaryDark }]}
-          >
+          <Text style={[styles.appName, { color: colours.primaryDark }]}>
             KeepMePosted
           </Text>
 
@@ -88,9 +80,7 @@ const SignIn = () => {
           </Text>
 
           <View style={styles.form}>
-            <Text style={[styles.label, { color: colours.text }]}>
-              Email
-            </Text>
+            <Text style={[styles.label, { color: colours.text }]}>Email</Text>
 
             <Controller
               control={control}
@@ -186,7 +176,7 @@ const SignIn = () => {
               accessibilityRole="button"
               accessibilityState={{ disabled }}
               disabled={disabled}
-              onPress={handleSubmit(onSubmit)}
+              onPress={() => handleSubmit(onSubmit)()}
               style={[
                 styles.button,
                 {
@@ -199,12 +189,7 @@ const SignIn = () => {
               {isSubmitting ? (
                 <ActivityIndicator color={colours.onPrimary} />
               ) : (
-                <Text
-                  style={[
-                    styles.buttonText,
-                    { color: colours.onPrimary },
-                  ]}
-                >
+                <Text style={[styles.buttonText, { color: colours.onPrimary }]}>
                   Sign In
                 </Text>
               )}
