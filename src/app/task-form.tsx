@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { Control, Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { REMINDERS, TASK_TYPES, taskSchema, TaskFormValues } from "..schema/taskSchema";
+import { REMINDERS, TASK_TYPES, taskSchema, TaskFormValues } from "../schema/taskSchema";
 import { NewTask, Reminder, useTasks } from "../context/TaskContext";
 import { useTheme } from "../context/ThemeContext";
 import useStoredState, { STORAGE_KEYS } from "../hooks/useStoredState";
