@@ -16,6 +16,7 @@ import CameraModal from "../camera/CameraModal";
 import PrimaryButton from "../components/PrimaryButton";
 import Field from "../components/Field";
 import TaskPhoto from "../camera/TaskPhoto";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 //One screen for both add and edit
 // /task-form is for new task
@@ -101,12 +102,14 @@ const TaskForm = () => {
   };
 
   return (
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
       >
         <Stack.Screen options={{ title: existing ? "Edit task" : "New task" }} />
+        <Text style={styles.heading}>{existing ? "Edit task" : "New task"}</Text>
 
         <FormField control={control} name="title" label="Title" placeholder="e.g. Submit Assignment Mobile Dev" error={errors.title?.message} />
         <FormField control={control} name="course" label="Course" placeholder="e.g. CPRG303B" error={errors.course?.message} />
@@ -119,7 +122,7 @@ const TaskForm = () => {
         <Text style={styles.label}>Photo (optional)</Text>
         {photoPath ? (
           <View>
-            <TaskPhoto path={{ photoPath }} />
+            <TaskPhoto path={ photoPath } />
             <View style={styles.row}>
               <Pressable style={styles.smallBtn} onPress={() => setCameraOpen(true)}>
                 <Text style={styles.text}>Retake</Text>
@@ -151,6 +154,7 @@ const TaskForm = () => {
             onPhoto={(uri) => setValue("photo_path", uri, { shouldDirty: true })}
           /> 
     </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -217,7 +221,7 @@ const Choices = ({ control, name, label, options }: ChoicesProps) => {
                   accessibilityRole="button"
                   accessibilityState={{selected}}
                 >
-                  <Text style={selected ? styles.chipTextSelected : styles.text}>{capitalize(option)}</Text>
+                  <Text style={selected ? styles.chipTextSelected : styles.text}>{capitalise(option)}</Text>
                 </Pressable>
               );
             })}
@@ -235,6 +239,7 @@ const makeStyles = (c: Colours) =>
     container: { padding: 20, gap: 4 },
     center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.background },
     text: { color: c.text },
+    heading: { fontSize: 24, fontWeight: "700", color: c.text },
     alertText: { color: c.alert },
     label: { fontSize: 13, fontWeight: "700", color: c.text },
     choices: { gap: 6 },
@@ -263,5 +268,6 @@ const makeStyles = (c: Colours) =>
       alignSelf: "flex-start",
      },
     saveBtn: { marginTop: 8 },
+    safe: { flex: 1, backgroundColor: c.background },
     cancel: { textAlign: "center", padding: 12, color: c.link },
   })

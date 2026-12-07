@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { CameraView } from "expo-camera";
 import Gate from "./Gate";
@@ -12,6 +12,12 @@ type Props = {
 //Full-screen camera. Gate handles the permission part.
 const CameraModal = ({ visible, onClose, onPhoto }: Props) => {
     const cameraRef = useRef<CameraView>(null);
+    const [ready, setReady] = useState(false);
+
+    //Start "not ready" again each time the camera closes
+    useEffect(() => {
+        if (!visible) setReady(false);
+    }, [visible]);
 
     const takePhoto = async () => {
         try {
@@ -29,12 +35,12 @@ const CameraModal = ({ visible, onClose, onPhoto }: Props) => {
         <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
             <Gate onCancel={onClose}>
                 <View style={styles.container}>
-                    <CameraView ref={cameraRef} style={styles.camera} facing="back" />
+                    <CameraView ref={cameraRef} style={styles.camera} facing="back" onCameraReady={() => setReady(true)} />
                     <View style={styles.bar}>
                         <Pressable onPress={onClose}>
                             <Text style={styles.barText}>Cancel</Text>
                         </Pressable>
-                        <Pressable style={styles.shutter} onPress={takePhoto} />
+                        <Pressable style={[styles.shutter, !ready ? { opacity: 0.4 } : null]} onPress={takePhoto} disabled={!ready} />
                         <View style={{ width: 60 }} /> 
                     </View>
                 </View>

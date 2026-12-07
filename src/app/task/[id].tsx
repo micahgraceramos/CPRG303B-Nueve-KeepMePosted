@@ -8,6 +8,10 @@ import type { Colours } from "../../theme";
 import { deletePhoto } from "../../camera/photos";
 import PrimaryButton from "../../components/PrimaryButton";
 import TaskPhoto from "../../camera/TaskPhoto";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const TaskDetail = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,6 +36,14 @@ const TaskDetail = () => {
     }
   };
 
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/");
+    }
+  };
+
   const confirmDelete = () => {
     Alert.alert("Delete task?", `"${task.title}" will be removed for good.`, [
       { text: "Cancel", style: "cancel" },
@@ -52,17 +64,22 @@ const TaskDetail = () => {
   };
 
   return (
+    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: "Task" }} />
+      <Pressable style={styles.backBtn} onPress={goBack} accessibilityRole="button" accessibilityLabel="Back">
+        <Ionicons name="chevron-back" size={22} color={colours.link} />
+      </Pressable>
+      
       <Text style={[styles.title, task.completed ? styles.done : null]}>{task.title}</Text>
 
       <View style={styles.row}>
         <Text style={styles.tag}>{task.course}</Text>
-        <Text style={styles.muted}>{task.type}</Text>
+        <Text style={styles.muted}>{capitalise(task.type)}</Text>
       </View>
 
       <Text style={styles.muted}>Due {dueText(task.due_date, task.due_time)}</Text>
-      <Text style={styles.muted}>Reminder {task.reminder}</Text>
+      <Text style={styles.muted}>Reminder: {reminderLabel(task.reminder)}</Text>
       <Text style={styles.status}>{task.completed ? "Completed" : "Not done yet"}</Text>
 
       {task.description ? <Text style={styles.text}>{task.description}</Text> : null}
@@ -93,6 +110,7 @@ const TaskDetail = () => {
         <PrimaryButton label="Delete" variant="alert" onPress={confirmDelete} style={styles.flex} />
       </View>
     </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -140,5 +158,9 @@ const makeStyles = (c: Colours) =>
       borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
+      minHeight: 52,
      },
+     safe: { flex: 1, backgroundColor: c.background },
+     backBtn: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 4, marginLeft: -6 },
+     backText: { color: c.link, fontSize: 16 },
   });
