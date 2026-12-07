@@ -23,7 +23,7 @@ const Gate = ({ children, onCancel }: Props) => {
         return () => sub.remove();
     }, [getPermission]);
 
-    //1. Still checking
+    //1. Still checking, shows a spinner
     if (!permission) {
         return (
             <View style={styles.center}>

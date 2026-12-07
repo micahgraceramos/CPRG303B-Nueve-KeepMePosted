@@ -6,13 +6,16 @@ import {
 import { Control, Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { REMINDERS, TASK_TYPES, taskSchema, TaskFormValues } from "../schema/taskSchema";
-import { NewTask, Reminder, useTasks } from "../context/TaskContext";
+import { NewTask, useTasks } from "../context/TaskContext";
 import { useTheme } from "../context/ThemeContext";
-import useStoredState, { STORAGE_KEYS } from "../hooks/useStoredState";
+import useDefaultReminder from "../hooks/useDefaultReminder";
 import { todayKey } from "../dates";
 import type { Colours } from "../theme";
 import { deletePhoto, keepPhoto } from "../camera/photos";
 import CameraModal from "../camera/CameraModal";
+import PrimaryButton from "../components/PrimaryButton";
+import Field from "../components/Field";
+import TaskPhoto from "../camera/TaskPhoto";
 
 //One screen for both add and edit
 // /task-form is for new task
@@ -26,9 +29,7 @@ const TaskForm = () => {
   const [cameraOpen, setCameraOpen] = useState(false);
 
   // The default reminder the student picked in Settings
-  const [ defaultReminder, , reminderLoaded ] = useStoredState<Reminder> (
-    STORAGE_KEYS.defaultReminder, "2 days", REMINDERS
-  );
+  const [ defaultReminder, , reminderLoaded ] = useDefaultReminder();
 
   const { control, handleSubmit, setValue, watch, formState: { errors, isSubmitting },
   } = useForm<TaskFormValues>({
@@ -40,8 +41,8 @@ const TaskForm = () => {
     course: existing?.course ?? "",
     type: existing?.type ?? "task",
     due_date: existing?.due_date ?? todayKey(),
-    due_time: existing?.due_time ?? "",
-    reminder: existing?.reminder ?? "2 days",
+    due_time: existing?.due_time ? existing.due_time.slice(0, 5) : "",
+    reminder: existing?.reminder ?? defaultReminder,
     photo_path: existing?.photo_path ?? null,
   },
 });
@@ -70,7 +71,7 @@ const TaskForm = () => {
     try {
       let finalPhoto = values.photo_path;
 
-      // If it's a new photo, move it out of the temporary camera folder so it won't be lost.
+      // If it's a new photo, upload it to Supabase Storage and keep its storage path.
       if (finalPhoto && finalPhoto !== existing?.photo_path) {
         finalPhoto = await keepPhoto(finalPhoto);
       }
@@ -93,8 +94,9 @@ const TaskForm = () => {
       }
 
       router.back();
-    } catch {
-      Alert.alert("Couldn't save", "Something went wrong saving your task. Please try again.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Please try again.";
+      Alert.alert("Couldn't save", message);
     }
   };
 
@@ -106,18 +108,18 @@ const TaskForm = () => {
       >
         <Stack.Screen options={{ title: existing ? "Edit task" : "New task" }} />
 
-        <Field control={control} name="title" label="Title" placeholder="e.g. Submit Assignment Mobile Dev" error={errors.title?.message} />
-        <Field control={control} name="course" label="Course" placeholder="e.g. CPRG303B" error={errors.course?.message} />
+        <FormField control={control} name="title" label="Title" placeholder="e.g. Submit Assignment Mobile Dev" error={errors.title?.message} />
+        <FormField control={control} name="course" label="Course" placeholder="e.g. CPRG303B" error={errors.course?.message} />
         <Choices control={control} name="type" label="Type" options={TASK_TYPES} />
-        <Field control={control} name="due_date" label="Due Date" placeholder="YYYY-MM-DD" error={errors.due_date?.message} />
-        <Field control={control} name="due_time" label="Due Time (optional)" placeholder="HH:MM, e.g. 23:59" error={errors.due_time?.message} />
+        <FormField control={control} name="due_date" label="Due Date" placeholder="YYYY-MM-DD" error={errors.due_date?.message} />
+        <FormField control={control} name="due_time" label="Due Time (optional)" placeholder="HH:MM, e.g. 23:59" error={errors.due_time?.message} />
         <Choices control={control} name="reminder" label="Remind me" options={REMINDERS} />
-        <Field control={control} name="description" label="Description (optional)" placeholder="Anything you want to remember?" multiline error={errors.description?.message} />
+        <FormField control={control} name="description" label="Description (optional)" placeholder="Anything you want to remember?" multiline error={errors.description?.message} />
 
         <Text style={styles.label}>Photo (optional)</Text>
         {photoPath ? (
           <View>
-            <Image source={{ uri: photoPath }} style={styles.photo} />
+            <TaskPhoto path={{ photoPath }} />
             <View style={styles.row}>
               <Pressable style={styles.smallBtn} onPress={() => setCameraOpen(true)}>
                 <Text style={styles.text}>Retake</Text>
@@ -133,14 +135,13 @@ const TaskForm = () => {
             </Pressable>
         )}
 
-        <Pressable
-          style={[styles.saveBtn, isSubmitting ? styles.saveBtnDisabled : null]}
+        <PrimaryButton
+          label={existing ? "Save changes" : "Add task"}
           onPress={handleSubmit(onSubmit)}
-          disabled={isSubmitting}
-          >
-            <Text style={styles.saveText}>{existing ? "Save changes" : "Add task"}</Text>
-          </Pressable>
-          <Pressable onPress={() => router.back()}>
+          loading={isSubmitting}
+          style={styles.saveBtn}
+          />
+         <Pressable onPress={() => router.back()}>
             <Text style={styles.cancel}>Cancel</Text>
           </Pressable>
 
@@ -158,40 +159,33 @@ export default TaskForm;
 // ---- The following are small helpers that are used only by this form ----
 
 // Text field (title, course, dates, description)
-type FieldProps = {
+type FormFieldProps = {
   control: Control<TaskFormValues>;
   name: "title" | "course" | "due_date" | "due_time" | "description";
   label: string;
   placeholder?: string;
+  hint?: string;
   multiline?: boolean;
   error?: string;
 };
 
-const Field = ({ control, name, label, placeholder, multiline, error }: FieldProps) => {
-  const { colours } = useTheme();
-  const styles = makeStyles(colours);
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <Controller
+const FormField = ({ control, name, ...fieldProps }: FormFieldProps) => (
+  <Controller
         control={control}
         name={name}
         render={({ field: { value, onChange, onBlur } }) => (
-          <TextInput 
-            style={[ styles.input, multiline ? styles.multiline : null, error ? styles.inputError : null ]}
+          <Field
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
-            placeholder={placeholder}
-            placeholderTextColor={colours.muted}
-            multiline={multiline}
+            {...fieldProps}
           />
         )}
       />
-      {error ? <Text style={styles.alertText}>{error}</Text> : null}
-    </View>
   );
-};
+
+// capitalizes entries, ex. "task" becomes "Task"; but "1 hour" stays "1 hour"
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 //Row of tappable options (tap, reminder)
 type ChoicesProps = {
@@ -206,7 +200,7 @@ const Choices = ({ control, name, label, options }: ChoicesProps) => {
   const { colours } = useTheme();
   const styles = makeStyles(colours);
   return (
-    <View style={styles.field}>
+    <View style={styles.choices}>
       <Text style={styles.label}>{label}</Text>
       <Controller
         control={control}
@@ -220,8 +214,10 @@ const Choices = ({ control, name, label, options }: ChoicesProps) => {
                   key={option}
                   style={[styles.chip, selected ? styles.chipSelected : null]}
                   onPress={() => onChange(option)}
+                  accessibilityRole="button"
+                  accessibilityState={{selected}}
                 >
-                  <Text style={selected ? styles.chipTextSelected : styles.text}>{option}</Text>
+                  <Text style={selected ? styles.chipTextSelected : styles.text}>{capitalize(option)}</Text>
                 </Pressable>
               );
             })}
@@ -239,18 +235,9 @@ const makeStyles = (c: Colours) =>
     container: { padding: 20, gap: 4 },
     center: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.background },
     text: { color: c.text },
-    alertText: { color: c.alert, marginTop: 4 },
-    field: { marginBottom: 12 },
-    label: { fontWeight: "600", marginBottom: 4, color: c.muted },
-    input: { 
-      backgroundColor: c.surface,
-      color: c.text,
-      borderWidth: 1,
-      borderColor: c.inputBorder,
-      borderRadius: 8,
-      padding: 10,
-      fontSize: 16,
-     },
+    alertText: { color: c.alert },
+    label: { fontSize: 13, fontWeight: "700", color: c.text },
+    choices: { gap: 6 },
     multiline: { minHeight: 80, textAlignVertical: "top" },
     inputError: { borderColor: c.alert },
     chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -264,18 +251,17 @@ const makeStyles = (c: Colours) =>
      },
     chipSelected: { backgroundColor: c.primaryTint, borderColor: c.primary },
     chipTextSelected: { color: c.primaryDark, fontWeight: "600" },
-    photo: { width: "100%", height: 200, borderRadius: 8, marginBottom: 8 },
+    photoArea: { gap: 8 },
     row: { flexDirection: "row", gap: 8 },
     smallBtn: { 
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 8,
-      padding: 10,
+      borderRadius: 16,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
       alignSelf: "flex-start",
      },
-    saveBtn: { backgroundColor: c.primary, padding: 14, borderRadius: 8, alignItems: "center", marginTop: 20 },
-    saveBtnDisabled: { backgroundColor: c.primaryDisabled },
-    saveText: { color: c.onPrimary, fontWeight: "600", fontSize: 16 },
+    saveBtn: { marginTop: 8 },
     cancel: { textAlign: "center", padding: 12, color: c.link },
   })

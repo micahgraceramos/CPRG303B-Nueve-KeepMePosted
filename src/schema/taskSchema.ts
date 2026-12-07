@@ -10,7 +10,8 @@ const isRealDate = (value: string) => {
     return !isNaN(d.getTime()) && d.toISOString().slice( 0, 10 ) === value;
 };
 
-//The rules for the Task Form. Field names match NewTask in TaskContext, so the form values can be passed straight to addTask/updateTask.
+//The rules for the Task Form. Field names match NewTask in TaskContext (and the columns in supabase.sql), 
+// so the values can go straight to addTask/updateTask.
 export const taskSchema = z.object({
     title: z.string().trim().min(1, "What is your task's title?").max(60, "Keep the title under 60 characters"),
     description: z.string().max(500, "Description can be up to 500 characters"),

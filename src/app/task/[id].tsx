@@ -2,9 +2,12 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "rea
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useTasks } from "../../context/TaskContext";
 import { useTheme } from "../../context/ThemeContext";
+import { reminderLabel } from "../../hooks/useDefaultReminder";
 import { dueText } from "../../dates";
 import type { Colours } from "../../theme";
 import { deletePhoto } from "../../camera/photos";
+import PrimaryButton from "../../components/PrimaryButton";
+import TaskPhoto from "../../camera/TaskPhoto";
 
 const TaskDetail = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,18 +69,19 @@ const TaskDetail = () => {
 
       <Text style={styles.label}>Photo</Text>
       {task.photo_path ? (
-       <Image source={{ uri: task.photo_path }} style={styles.photo} />
+       <TaskPhoto path={task.photo_path} />
       ) : (
         <View style={styles.empty}>
           <Text style={styles.muted}>Nothing here!</Text>
         </View>
       )}
 
-      <Pressable style={styles.primaryBtn} onPress={markComplete}>
-        <Text style={styles.primaryText}>
-          {task.completed ? "Mark as not complete" : "Mark complete"}
-        </Text>
-      </Pressable>
+      <PrimaryButton
+          label={task.completed ? "Mark as not complete" : "Mark complete"}
+          onPress={markComplete}
+          style={styles.topGap}
+        />
+
 
       <View style={styles.row}>
         <Pressable
@@ -86,9 +90,7 @@ const TaskDetail = () => {
         >
           <Text style={styles.text}>Edit</Text>
         </Pressable>
-        <Pressable style={[styles.secondaryBtn, styles.deleteBtn]} onPress={confirmDelete}>
-          <Text style={styles.deleteText}>Delete</Text>
-        </Pressable>
+        <PrimaryButton label="Delete" variant="alert" onPress={confirmDelete} style={styles.flex} />
       </View>
     </ScrollView>
   );
@@ -116,11 +118,10 @@ const makeStyles = (c: Colours) =>
       fontWeight: "600",
      },
     status: { fontWeight: "600", color: c.text },
-    label: { fontWeight: "600", marginTop: 12, color: c.muted },
-    photo: { width: "100%", height: 220, borderRadius: 8 },
+    label: { fontSize: 13, fontWeight: "700", marginTop: 12, color: c.text },
     empty: { 
       height: 120,
-      borderRadius: 8,
+      borderRadius: 16,
       borderWidth: 1,
       borderStyle: "dashed",
       borderColor: c.border,
@@ -128,18 +129,16 @@ const makeStyles = (c: Colours) =>
       justifyContent: "center",
       alignItems: "center",
      },
-    primaryBtn: { backgroundColor: c.primary, padding: 14, borderRadius: 8, alignItems: "center", marginTop: 16 },
-    primaryText: { color: c.onPrimary, fontWeight: "600" },
+    flex: { flex: 1 },
+    topGap: { marginTop: 16 },
     row: { flexDirection: "row", gap: 10, alignItems: "center" },
     secondaryBtn: { 
       flex: 1,
       backgroundColor: c.surface,
       borderWidth: 1,
       borderColor: c.border,
-      borderRadius: 8,
-      padding: 12,
+      borderRadius: 16,
       alignItems: "center",
+      justifyContent: "center",
      },
-    deleteBtn: { backgroundColor: c.alertBackground, borderColor: c.alertBorder },
-    deleteText: { color: c.alert, fontWeight: "600" },
   });
